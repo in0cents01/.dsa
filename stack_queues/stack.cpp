@@ -215,18 +215,43 @@ void ex13() {
   } 
   std::cout << endl; 
 }  
-  
-void ex14() {
+  void ex14() {
+  // input     output
   // '(())'   = true 
   // '(()'    = false 
   // ')('  = false 
   // '()()' = true  
 
+ 
+  string s  = "(()))" ;  
+  stack<char> st;  
+  bool isValid = true ;  
+ 
 
-  stack<string> s ;  
-  s.push ("(())")  ;  
+  for (char c  : s ) {
+    if (c == '(') 
+      st.push(c);  
+    else if (c == ')') {
+      if (st.empty()) {
+        isValid = false ; 
+        break ; 
+      } 
+      st.pop() ; 
+    } 
+
+  } 
+  
+  if (isValid  && st.empty()) {
+    std::cout<< "true"<<endl ; 
+  } 
+  else  {
+    std::cout << "false" <<endl; 
+  }  
+  // expect ouput false
+  std::cout << "=\n" ; 
 }
-int main() {    
+int main() {     
+  ex14()  ; 
   ex13()  ; 
   ex12()  ; 
   ex11() ; 
