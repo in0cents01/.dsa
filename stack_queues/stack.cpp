@@ -119,39 +119,118 @@ void ex9() {
   std::cout << "=" << endl;   
 } 
 void ex10() {
+
+  // find max in stack  
  
-  // find biggest number  in stack  
-  // max == num  
-
-  int number[] = {1,3,4,5,6};  
-  int max = number[0] ; 
-
-  int n  = sizeof(number)/ sizeof(number[0]) ; 
-  for (int i = 1; i < n ; ++i) {
-    if (number[i] > max) {
-      max = number[i] ; 
-    } 
-  } 
-  std::cout << "max : " << max  <<endl ;  
-
-  // if in stack 
-  //
+  stack<int> s  ; 
+  s.push(10) ; 
+  s.push(20) ;
+  s.push(30) ; 
+  s.push(2)  ; 
   
-  int m ;  
-  stack<int> s ; 
-  s.push(4) ; 
-  s.push(9) ; 
-  s.push(2) ; 
-  s.push(7) ;  
-  s.push(5) ; 
+  // find top element 
+  int maxVal  = s.top() ;  
+  std::cout << "top : "<< s.top()<<endl; 
+  // check every element 
+  // maxval = s.top  => top of data  -1 
   while (!s.empty()) {
-    std::cout <<  "data  : " <<  s.top() <<"\n"; 
+    if (s.top() > maxVal) {  // if min  => s.top < min 
+      // max 
+      maxVal = s.top() ;  
+    } 
+    s.pop()  ;  // -1 data find 
+  }
+  std::cout << "Max val : " << maxVal << endl  ; 
+  std::cout << "="<<endl; 
+}  
+void ex11() {
+   
+  stack<int> s;
+  int n = 10 ; 
+  for (int i =  1; i<=n ; ++i) {
+    if ( i % 2 == 0) {
+      s.push(i) ; 
+    } 
+  }  
+  std::cout << "Stack size : " << s.size() <<endl  ;  
+  int count = 0  ; 
+  std::cout << "data :  " ; 
+  while (!s.empty()) {
+    std::cout << s.top() ; 
+    s.pop() ;  
+    count++ ; 
+  }   
+  std::cout << endl ; 
+  std::cout << "count : " << count<<  endl ; 
+
+
+  // even number  
+  // test
+
+
+
+  std::cout << "=" <<endl; 
+} 
+void  ex12() {
+ 
+  // a  = {1,2,3} , top = 3 
+  // b  =  
+
+  stack<int> a; 
+  stack<int> b ; 
+  a.push(1) ; 
+  a.push(2) ; 
+  a.push(3) ;  
+  while(!a.empty()) {
+    b.push(a.top()) ;  //  1 copy element from a into b  
+    a.pop() ;  // remove top element from  a  -1 
+  } 
+ 
+
+  std::cout << "Stack b : "   ; 
+  // verify  stack b now 
+  while (!b.empty()) {
+    std::cout <<  b.top() << " " ; 
+    b.pop() ; 
+  } 
+  std::cout << '\n'; 
+  std::cout << "=" << '\n';  
+  
+}  
+ 
+void ex13() { 
+  stack<int> s ; 
+  int n = 13;  
+  if (n == 0) return ;  
+  while ( n > 0) {
+    s.push(n % 2 ) ; 
+    n  = n / 2 ; 
+  } 
+
+
+  std::cout << "Binary  :";  
+  while (!s.empty()) {
+    std::cout << s.top()  ; 
     s.pop() ; 
   } 
-  std::cout << "="<<endl ; 
-} 
-int main() {   
-  ex10(); 
+  std::cout << endl; 
+}  
+  
+void ex14() {
+  // '(())'   = true 
+  // '(()'    = false 
+  // ')('  = false 
+  // '()()' = true  
+
+
+  stack<string> s ;  
+  s.push ("(())")  ;  
+}
+int main() {    
+  ex13()  ; 
+  ex12()  ; 
+  ex11() ; 
+  ex10();
   ex9()  ; 
   ex8() ; 
   ex6() ;
