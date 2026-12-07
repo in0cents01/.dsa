@@ -228,25 +228,22 @@ void ex13() {
   bool isValid = true ;  
  
 
-  for (char c  : s ) {
-    if (c == '(') 
-      st.push(c);  
+  for (char c  : s ) {  // copy from s into c 
+    if (c == '(')  // check c ==  '('
+      st.push(c);  // push c  ==> become  st 
     else if (c == ')') {
       if (st.empty()) {
         isValid = false ; 
         break ; 
       } 
-      st.pop() ; 
+      st.pop()  ; 
     } 
-
   } 
   
-  if (isValid  && st.empty()) {
+  if (isValid  && st.empty()) 
     std::cout<< "true"<<endl ; 
-  } 
-  else  {
+  else  
     std::cout << "false" <<endl; 
-  }  
   // expect ouput false
   std::cout << "=\n" ; 
 }
