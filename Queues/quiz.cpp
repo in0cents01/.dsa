@@ -121,9 +121,26 @@ void ex8() {
     count++ ;
   } 
   std::cout << "count : " << count << endl ; 
-}
+} 
+void ex9() {
+   
 
-int main () {   
+
+  queue<string>  s  ; 
+  s.push("A"); 
+  s.push("B") ; 
+  s.push("c") ;  
+
+  while (!s.empty()) {
+    std::cout << "Serving : " << s.front() <<endl ; 
+    s.pop() ; 
+    std::cout << "Remaning : " << s.size() <<endl;
+  } 
+  std::cout << endl; 
+} 
+
+int main () { 
+  ex9() ; 
   ex8() ; 
   ex7() ;
   ex6() ; 
