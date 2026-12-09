@@ -1,0 +1,394 @@
+================================================================
+DATA STRUCTURES - HOW TO THINK, CHOOSE, AND CODE
+Personal notes / cheat sheet
+================================================================
+
+Contents
+  1. Four questions before writing any code
+  2. Signal -> structure: how to pick
+  3. Understand the concept, not the code
+  4. How to read logic in existing code
+  5. Worked specific problems
+  6. Complexity cheat sheet
+  7. Bugs I actually made (and the pattern behind each)
+  8. Practice routine
+
+================================================================
+1. FOUR QUESTIONS BEFORE WRITING ANY CODE
+================================================================
+
+Never start from "which data structure looks cool". Start from the
+problem. Answer these four FIRST:
+
+  Q1. WHAT is the data?
+      ints? records? key->value pairs? characters? intervals?
+
+  Q2. WHICH OPERATIONS will I repeat most?
+      insert? delete? search? get min/max? iterate in order?
+      Traversal order is usually the deciding factor.
+
+  Q3. WHICH operations are rare or one-time?
+      A rare O(n) operation is fine. A hot-loop O(n) is a bug.
+
+  Q4. What is the CONSTRAINT?
+      fixed size or dynamic? duplicates allowed? sorted or not?
+      single-threaded? memory limited?
+
+Example of the thought process:
+
+  "Read 1e5 numbers, print running max of last k values"
+    Q1  = stream of ints
+    Q2  = max query after every insert  -> must be fast
+    Q3  = nothing else
+    Q4  = fixed window k, values arbitrary
+    => monotonic deque. O(n) total.
+       (not a heap: heap does not expire old values for free)
+
+  "Read 1e5 numbers, print the largest overall"
+    same data, no window -> one int variable. O(1) memory.
+
+Same data, different constraints, completely different structure.
+That is the whole skill.
+
+================================================================
+2. SIGNAL -> STRUCTURE: HOW TO PICK
+================================================================
+
+Match the phrase in the problem statement to the structure.
+
+  SIGNAL IN THE PROBLEM                   STRUCTURE
+  --------------------------------------  --------------------------
+  "first come first served"               queue
+  "process in order they arrive"          queue
+  "level by level" / BFS                  queue
+  "most recent first" / "undo"            stack
+  "matching brackets / pairs / nesting"   stack
+  "the last opened must close first"      stack
+  "prefix / postfix / recursion"          stack
+  "both ends" / "sliding window max"      deque
+  "min or max repeatedly"                 priority_queue (heap)
+  "always remove the smallest"            priority_queue (heap)
+  "look up by id / key, no order needed"  unordered_map / unordered_set
+  "sorted, range queries, nearest"        set / map (balanced tree)
+  "prev and next relationships"           linked list
+  "insert/delete in middle often"         linked list
+  "fixed ring, overwrite oldest"          circular queue (head+count)
+  "round robin / producer-consumer"       circular queue
+  "sum of subarray quickly"               prefix-sum array
+  "overlapping intervals"                 sort + sweep
+  "duplicate detection"                   set
+  "count frequencies"                     map / unordered_map
+
+Rule of thumb for C++ STL:
+  default choice for "store many things"        -> vector
+  need order + fast lookup                      -> map / set
+  need speed, order irrelevant                  -> unordered_map / set
+  need FIFO / LIFO / priority                   -> queue / stack / pq
+
+Do not hand-write a linked list when vector works. Do not use a
+tree when unordered_map is enough. Choose the simplest structure
+that makes the hot operation cheap.
+
+================================================================
+3. UNDERSTAND THE CONCEPT, NOT THE CODE
+================================================================
+
+A data structure is DEFINED BY ITS INVARIANT - the sentence that
+stays true after every single operation. If you know the invariant,
+you can rebuild the code from scratch. If you only memorized the
+code, one changed requirement destroys you.
+
+Every structure has exactly one core invariant:
+
+  stack            last pushed is the first popped
+  queue            first pushed is the first popped
+  circular queue   0 <= count <= capacity
+                   element i lives at (head + i) % capacity
+  linked list      every node except last points to a next node
+  circular list    last node points back to head
+  hash map         every key maps to at most one value
+  heap             parent <= children (min-heap)
+  balanced BST     left < node < right, and height stays O(log n)
+
+How to USE the invariant:
+  1. Write it down in one sentence.
+  2. Ask: does each operation keep it true?
+  3. Ask: which edge case breaks it? (empty, full, single, duplicate)
+
+Circular queue example - the invariant does all the work:
+
+  capacity = 5, head = 2, count = 3
+  slots used: buf[2], buf[3], buf[4]
+  next free : buf[(2+3)%5] = buf[0]
+
+  count == 0        -> empty
+  count == capacity -> full
+  push at (head+count) % capacity, then count++
+  pop  from head, head = (head+1) % capacity, then count--
+
+WHY count instead of comparing head and tail:
+  With only head and tail you cannot tell full from empty - both
+  give head == tail. You then waste one slot, or you need a flag.
+  Keeping an explicit count removes the ambiguity entirely.
+  That is a design insight, not a syntax trick.
+
+================================================================
+4. HOW TO READ LOGIC IN EXISTING CODE
+================================================================
+
+Use these six moves on any unfamiliar function.
+
+MOVE 1 - Read the signature and the loop bounds first.
+  void withdraw(double amount)   -> input is an amount, output none
+  for (int i = 0; i < n; ++i)    -> i runs 0..n-1, n iterations
+  If the bound is <=, you have one extra iteration. Check it.
+
+MOVE 2 - Build a TRACE TABLE. Do not eyeball. Write it down.
+  Columns: iteration | variables after each step | output so far
+
+  Example trace of the old withdraw(150) on balance 100:
+    step            money    printed
+    start           100      -
+    amount<0? no    100      -
+    money -= 150    -50      -
+    print                   "withdraw :150"
+  The table shows the bug instantly: money went negative and the
+  message still said success. Tracing beats staring.
+
+MOVE 3 - Find the invariant the code maintains.
+  Ask "what is true at the top of every loop iteration?"
+  In `while (!q.empty()) { sum += q.front(); q.pop(); }`
+  the invariant is: sum holds the total of all popped elements.
+
+MOVE 4 - Identify the GUARD CLAUSES (early returns).
+  if (...) return;   <- validation, not business logic
+  Separate them mentally. The real work is what remains after
+  all guards pass.
+
+MOVE 5 - The DELETE TEST.
+  Remove one line. Does behaviour change?
+    yes -> that line matters, understand why
+    no  -> dead code or redundant check
+  Remove `q.pop()` from the drain loop -> infinite loop.
+  Remove the `amount > money` guard -> negative balance.
+  This test finds real bugs and real dead code.
+
+MOVE 6 - Separate WHAT IT COMPUTES from WHAT IT PRINTS.
+  These are different responsibilities and can disagree.
+    int calculateGrade() returning 'A'   -> computes 65, int promotion
+    void withdraw() printing success     -> prints before validating
+  Whenever a function both computes and prints, check that the
+  printed thing is the actual result.
+
+================================================================
+5. WORKED SPECIFIC PROBLEMS
+================================================================
+
+--- 5.1 CIRCULAR QUEUE (fixed ring buffer) ---------------------
+
+Problem: store up to N items, FIFO, and when full either reject
+the push or overwrite the oldest.
+
+Why this structure: fixed memory, O(1) push and pop, no shifting.
+
+#include <vector>
+
+class CircularQueue {
+  std::vector<int> buf;
+  int head  = 0;
+  int count = 0;
+public:
+  explicit CircularQueue(int cap) : buf(cap) {}
+
+  bool push(int v) {
+    if (count == (int)buf.size()) return false;   // full
+    buf[(head + count) % buf.size()] = v;
+    ++count;
+    return true;
+  }
+  bool pop(int& out) {
+    if (count == 0) return false;                 // empty
+    out = buf[head];
+    head = (head + 1) % buf.size();
+    --count;
+    return true;
+  }
+  bool empty() const { return count == 0; }
+  bool full()  const { return count == (int)buf.size(); }
+  int  size()  const { return count; }
+};
+
+Invariant: the items live at indices
+  head, (head+1)%cap, ... (head+count-1)%cap
+Every operation preserves 0 <= count <= cap.
+
+Traps:
+  - forgetting % cap -> index out of range
+  - using head==tail to detect full -> ambiguous with empty
+  - cap == 0 -> modulo by zero; guard it
+  - returning bool but ignoring the result at the call site
+
+--- 5.2 MATCHING BRACKETS (stack) ------------------------------
+
+Problem: is "{[()]}" balanced? Is "([)]" balanced?
+
+Why a stack: the most recently opened bracket must be closed
+first. That is LIFO, exactly.
+
+#include <stack>
+#include <string>
+
+bool balanced(const std::string& s) {
+  std::stack<char> st;
+  for (char c : s) {
+    if (c=='(' || c=='[' || c=='{') { st.push(c); continue; }
+    if (c==')' || c==']' || c=='}') {
+      if (st.empty()) return false;            // closer with no opener
+      char open = st.top();
+      st.pop();
+      if ((c==')' && open!='(') ||
+          (c==']' && open!='[') ||
+          (c=='}' && open!='{')) return false; // wrong pair
+    }
+  }
+  return st.empty();                           // leftovers = unclosed
+}
+
+Traps: forgetting the final empty check ( "((" returns true);
+forgetting st.empty() before top() (crash on ")(").
+
+--- 5.3 SLIDING WINDOW MAXIMUM (monotonic deque) --------------
+
+Problem: for each window of size k, print the maximum.
+Naive is O(n*k). This is O(n).
+
+Idea: keep indices in a deque whose VALUES are decreasing.
+Front is always the max of the current window.
+
+#include <deque>
+#include <vector>
+
+std::vector<int> windowMax(const std::vector<int>& a, int k) {
+  std::deque<int> dq;          // holds indices, values decreasing
+  std::vector<int> out;
+  for (int i = 0; i < (int)a.size(); ++i) {
+    while (!dq.empty() && dq.front() <= i - k) dq.pop_front(); // expire
+    while (!dq.empty() && a[dq.back()] <= a[i]) dq.pop_back(); // drop weaker
+    dq.push_back(i);
+    if (i >= k - 1) out.push_back(a[dq.front()]);
+  }
+  return out;
+}
+
+Invariant: dq holds indices in increasing order, and
+  a[dq[0]] >= a[dq[1]] >= ... >= a[dq.back()]
+each index appears and leaves once -> O(n) total.
+
+Why not a heap: a max-heap cannot cheaply remove the element that
+just left the window. A deque can, from the front.
+
+--- 5.4 TWO SUM (hash map) -----------------------------------
+
+Problem: find two indices whose values sum to target.
+Naive is O(n^2) nested loops.
+
+Key insight: for each value v, the partner must be target - v.
+Store what you have already seen, then ask if the partner exists.
+
+#include <unordered_map>
+#include <vector>
+#include <utility>
+
+std::pair<int,int> twoSum(const std::vector<int>& a, int target) {
+  std::unordered_map<int,int> seen;   // value -> index
+  for (int i = 0; i < (int)a.size(); ++i) {
+    auto it = seen.find(target - a[i]);
+    if (it != seen.end()) return {it->second, i};
+    seen[a[i]] = i;
+  }
+  return {-1,-1};
+}
+
+Invariant: seen holds every element before i.
+Trade space for time: O(n) memory buys O(n) time.
+Trap: inserting before searching -> an element pairs with itself.
+
+--- 5.5 STACK vs QUEUE, in one sentence each -----------------
+
+  stack  - "I need to get back to where I just was."   undo, DFS, parsing
+  queue  - "I need to finish earlier things first."    BFS, scheduling, buffers
+
+If you cannot say which sentence fits, you do not yet know which
+structure you need.
+
+================================================================
+6. COMPLEXITY CHEAT SHEET
+================================================================
+
+  structure        access   search   insert   delete   note
+  --------------   ------   ------   ------   ------   ----------------
+  array/vector     O(1)     O(n)     O(n)*    O(n)     * amortized push_back
+  linked list      O(n)     O(n)     O(1)**   O(1)**   ** if you have the node
+  stack            O(1) top O(n)     O(1)     O(1)     only top is reachable
+  queue            O(1) frt O(n)     O(1)     O(1)     only front is reachable
+  deque            O(1)     O(n)     O(1)     O(1)     both ends
+  hash map/set     -        O(1)avg  O(1)avg  O(1)avg  worst O(n)
+  map/set (tree)   -        O(log n) O(log n) O(log n) sorted iteration
+  heap             O(1) top O(n)     O(log n) O(log n) only min/max
+  circular queue   O(1)     O(n)     O(1)     O(1)     fixed capacity
+
+Interview/assignment habit: state the complexity of the operation
+you call in the HOT loop, not of the structure in general.
+
+================================================================
+7. BUGS I ACTUALLY MADE (and the pattern behind each)
+================================================================
+
+  SYMPTOM                        CAUSE                PATTERN
+  ----------------------------   ------------------   ----------------------
+  grade 85 printed "66"          int return type      char promoted to int
+  grade 95 printed "ABC"         independent ifs      need else-if chain
+  grade 70 printed nothing       gaps in conditions   ranges must cover all
+  balance went to -900           no state check       guarded input, not state
+  "balance is empty" on -10      wrong message        message did not match cause
+  output ran together            missing endl         check line endings
+  class named Circularqueue      name != content      name = data + structure
+
+GENERAL RULE: for every function that changes state, ask
+  "what values of the input would make the state invalid?"
+then guard exactly those. Input validation is only half the job.
+
+GENERAL RULE: for every if-chain over numeric ranges, test
+  the exact boundary, one below, one above, and the extremes.
+  A happy-path test proves almost nothing.
+
+================================================================
+8. PRACTICE ROUTINE (use this every exercise)
+================================================================
+
+  1. RESTATE the problem in one sentence, in your own words.
+     If you cannot, you do not understand it yet.
+
+  2. NAME the data, the hot operation, and the constraint.
+     (the four questions in section 1)
+
+  3. WRITE the invariant in one sentence before coding.
+
+  4. HAND-TRACE the smallest interesting case on paper.
+     n = 0, n = 1, n = capacity are the cases that break code.
+
+  5. CODE the simplest thing that keeps the invariant.
+
+  6. TEST with warnings on, then boundaries:
+       g++ -std=c++17 -Wall -Wextra -o out file.cpp
+     Test: empty, single element, exactly full, one over, negative.
+
+  7. EXPLAIN the result out loud: root cause, evidence, fix, concept.
+     If you cannot explain it, you have not learned it.
+
+  8. RE-DERIVE the structure from the invariant a week later,
+     without looking. That is the only real test of understanding.
+
+================================================================
+END OF NOTES
+================================================================
