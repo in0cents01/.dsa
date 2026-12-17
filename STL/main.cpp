@@ -17,9 +17,9 @@ public :
     if (score >= 80)  std::cout << "You got grade A"  << endl ;
     else if (score >= 70 )  std::cout << "You got grade B" << endl ; 
     else if (score >= 60)  std::cout << "You got grade C"  << endl ; 
-
-    else  
-      std::cout <<  "You got grade F"  <<endl ;
+    else if (score <=50) { 
+      std::cout <<  "You got grade F"  <<endl ; 
+    }
   }   
 
   void  updateInfo (string newname , int newage , int newid , double newscore )  { 
@@ -45,7 +45,8 @@ public :
     int age ; 
     int id  ; 
     double score ;  
-    std::cout << "Name : " ; std::cin>> name ;          // FIX 5: getline removed
+    std::cout << "Name  :" ; std::cin>> name ; 
+    // FIX 5: getline removed 
     std::cout << "Age : " ; std::cin>> age ; 
     std::cout << "Id :" ;std::cin>>id ; 
     std::cout << "Score : " ;std::cin>> score ;  
@@ -60,7 +61,7 @@ public :
       std::cout << "No students yet" << endl ;
       return ;
     }
-    for (const Student  &s : students   ) s.displayinfo() ;
+    for (const Student  &s : students   ) {  s.displayinfo() ; s.CalculateGrade();}
   } 
 
   static void updateStudents(std::vector<Student>& students ) {
@@ -107,10 +108,25 @@ public :
       }
     }
     if (count == 0) std::cout << "No student with this score" << endl ;
+  } 
+  static void  DeleteById(std::vector<Student> &students) {
+    
+    int delId ; 
+    int pos = 0  ;  // FIX 8 : need pos   i dont know why i need POS 
+    bool isfound = false ;  
+    std::cout << "Delete by Id : " ;std::cin>>delId ; 
+    for (Student &s : students ) {
+      if (s.getId()  == delId ) {  
+        students.erase(students.begin() + pos ) ;  // FIX 9 : 
+        isfound = true ;   
+        std::cout << "Student Delete !" <<endl ; 
+        break ;
+      } 
+      pos++; 
+    } 
+    if (!isfound) return ;
   }
-
 } ;  
-
 // overloading   
 
 // class Calculate {
@@ -142,8 +158,9 @@ int main() {
     std::cout << "\n1.Add Student : " << endl ; 
     std::cout << "2.Display Student : " << endl ;
     std::cout << "3.Update Student : " << endl ; 
-    std::cout << "4.Search by Score : " << endl ;       // FIX 3
-    std::cout << "5.Exit"  << endl ;                    // FIX 3
+    std::cout << "4.Search by Score : " << endl ;       // FIX 3 
+    std::cout << "5.Remove Student : " << endl;
+    std::cout << "6.Exit"  << endl ;                    // FIX 3
     std::cout << "Choice :" ; 
 
     if (!(std::cin >> choice)) {                        // letters no longer loop forever
@@ -156,11 +173,13 @@ int main() {
       case 1: Student::addStudent(students);        break;
       case 2: Student::displayAllStudent(students); break;
       case 3: Student::updateStudents(students);    break;
-      case 4: Student::FindByscore(students);       break;
-      case 5: cout << "Bye" << endl;                break;
+      case 4: Student::FindByscore(students);       break; 
+      case 5: Student::DeleteById(students) ;       break ;
+      case 6:  cout << "Bye" << endl;               break;
       default: cout << "Invalid Choice" << endl;
     }
 
-  }while(choice != 5) ; 
+  }while(choice != 6 )  ; 
    return 0  ; 
-}
+} 
+
