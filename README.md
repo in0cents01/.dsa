@@ -12,17 +12,6 @@
 
 ---
 
-##  Run
-
-
-```bash
-# C
-gcc file.c -o file && ./file
-
-# C++
-g++ file.cpp -o file && ./file
-```
-
 ## Credit
 
 - [Neso Academy](https://www.youtube.com/@nesoacademy) — for the clear, visual explanations.
